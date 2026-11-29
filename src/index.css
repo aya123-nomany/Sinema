@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ========================================================
+     PALETTE EXACTE EXTRAITE DE L'IMAGE
+     ======================================================== */
+  --color-mauve: #866379;
+  --color-rose: #AA514A;
+  --color-burgundy: #59090D;
+  --color-red: #D40B01;
+  --color-amber: #E49A1A;
+  --color-champagne: #FBD58A;
+
+  /* Teintes de fond et ambiance cinéma */
+  --bg-primary: #0A0608;
+  --bg-surface: #140C0F;
+  --bg-card: #1D1115;
+  --bg-card-hover: #29181E;
+  
+  --text-main: #FFFFFF;
+  --text-muted: #B89DA8;
+  --border-glow: rgba(212, 11, 1, 0.35);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: #3B1B22;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-rose);
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(20, 12, 15, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(170, 81, 74, 0.18);
+}
+
+.glass-nav {
+  background: rgba(10, 6, 8, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(212, 11, 1, 0.15);
+}
+
+.glass-card {
+  background: linear-gradient(180deg, rgba(29, 17, 21, 0.85) 0%, rgba(15, 9, 12, 0.95) 100%);
+  border: 1px solid rgba(170, 81, 74, 0.18);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card:hover {
+  border-color: rgba(212, 11, 1, 0.55);
+  box-shadow: 0 12px 30px -8px rgba(212, 11, 1, 0.35);
+  transform: translateY(-4px);
+}
+
+/* Gradient accents */
+.text-gradient-gold {
+  background: linear-gradient(135deg, #FBD58A 0%, #E49A1A 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-red {
+  background: linear-gradient(135deg, #FF4D36 0%, #D40B01 60%, #AA514A 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.badge-tag {
+  background: rgba(212, 11, 1, 0.15);
+  color: #FBD58A;
+  border: 1px solid rgba(212, 11, 1, 0.3);
+}
+
+/* Intro Animations & Light Sweep */
+@keyframes introLightSweep {
+  0% {
+    left: -100%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    left: 200%;
+    opacity: 0;
+  }
+}
+
+.light-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent 0%, rgba(251, 213, 138, 0.4) 45%, rgba(212, 11, 1, 0.8) 55%, transparent 100%);
+  transform: skewX(-25deg);
+  animation: introLightSweep 2.2s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(212, 11, 1, 0.4)) drop-shadow(0 0 35px rgba(89, 9, 13, 0.6));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(212, 11, 1, 0.85)) drop-shadow(0 0 60px rgba(228, 154, 26, 0.5));
+  }
+}
+
+.cinema-logo-glow {
+  animation: pulseGlow 3s infinite ease-in-out;
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
