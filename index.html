@@ -8,7 +8,14 @@
     <meta name="theme-color" content="#59090D" />
     <title>SINEMA — Le Cinéma Réinventé</title>
     <!-- Preload LCP backdrop & preconnect external APIs -->
-    <link rel="preload" as="image" href="/backdrops/jurassic-world-fallen-kingdom.webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="/backdrops/jurassic-world-fallen-kingdom.webp"
+      imagesrcset="/backdrops/jurassic-world-fallen-kingdom-sm.webp 640w, /backdrops/jurassic-world-fallen-kingdom.webp 1280w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://archive.org" crossorigin />
     <!-- Google Fonts (non-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

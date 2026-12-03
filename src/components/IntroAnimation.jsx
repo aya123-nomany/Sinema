@@ -13,6 +13,11 @@ export default function IntroAnimation({ onComplete }) {
   const [isExiting, setIsExiting] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [autoplayBlockedAudio, setAutoplayBlockedAudio] = useState(false);
+  const [videoSrc, setVideoSrc] = useState(() =>
+    typeof document !== 'undefined' && document.readyState === 'complete'
+      ? '/gemini_generated_video_9fba73ca.mp4'
+      : null
+  );
 
   const finishIntro = useCallback(() => {
     setIsExiting(true);
@@ -26,19 +31,17 @@ export default function IntroAnimation({ onComplete }) {
       return;
     }
 
-    const videoEl = videoRef.current;
-    if (videoEl) {
-      videoEl.muted = false;
-      videoEl.volume = 1;
-      const playPromise = videoEl.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Si le navigateur bloque l'autoplay sonore au tout premier chargement
-          videoEl.muted = true;
-          setIsMuted(true);
-          setAutoplayBlockedAudio(true);
-          videoEl.play().catch(() => {});
-        });
+    const startVideoLoad = () => {
+      setVideoSrc('/gemini_generated_video_9fba73ca.mp4');
+    };
+
+    let fallbackTimer = null;
+    if (!videoSrc) {
+      if (document.readyState === 'complete') {
+        startVideoLoad();
+      } else {
+        window.addEventListener('load', startVideoLoad, { once: true });
+        fallbackTimer = setTimeout(startVideoLoad, 600);
       }
     }
 
@@ -50,9 +53,29 @@ export default function IntroAnimation({ onComplete }) {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      window.removeEventListener('load', startVideoLoad);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onComplete, finishIntro]);
+  }, [onComplete, finishIntro, videoSrc]);
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoSrc || !videoEl) return;
+
+    videoEl.muted = false;
+    videoEl.volume = 1;
+    const playPromise = videoEl.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        // Si le navigateur bloque l'autoplay sonore au tout premier chargement
+        videoEl.muted = true;
+        setIsMuted(true);
+        setAutoplayBlockedAudio(true);
+        videoEl.play().catch(() => {});
+      });
+    }
+  }, [videoSrc]);
 
   const toggleMute = (e) => {
     e?.stopPropagation();
@@ -92,11 +115,11 @@ export default function IntroAnimation({ onComplete }) {
       {/* Lecteur Vidéo d'Introduction */}
       <video
         ref={videoRef}
-        src="/gemini_generated_video_9fba73ca.mp4"
-        autoPlay
+        src={videoSrc || undefined}
+        autoPlay={Boolean(videoSrc)}
         muted={isMuted}
         playsInline
-        preload="metadata"
+        preload="none"
         onEnded={finishIntro}
         onError={finishIntro}
         className="relative z-10 w-full h-full object-contain"

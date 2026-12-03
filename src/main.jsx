@@ -1,15 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import '@fontsource/anton';
-import '@fontsource/archivo-black';
-import '@fontsource/audiowide';
-import '@fontsource/cinzel-decorative/700.css';
-import '@fontsource/cinzel-decorative/900.css';
-import '@fontsource/cormorant-garamond/600.css';
-import '@fontsource/fredoka/700.css';
-import '@fontsource/metal-mania';
-import '@fontsource/michroma';
-import '@fontsource/oswald/700.css';
+import '@fontsource/cinzel-decorative/latin-700.css';
+import '@fontsource/cinzel-decorative/latin-900.css';
+import '@fontsource/oswald/latin-700.css';
 import App from './App.jsx';
 import './index.css';
 

@@ -1,4 +1,4 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -15,6 +15,18 @@ export default function App() {
   // Joue l'intro à chaque chargement/actualisation de la page d'accueil (/) uniquement
   const [showIntro, setShowIntro] = useState(() => window.location.pathname === '/');
   const [playerState, setPlayerState] = useState({ movie: null, mode: 'auto' });
+
+  useEffect(() => {
+    const loadFonts = () => {
+      import('./utils/loadExtraFonts').catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(loadFonts, { timeout: 1200 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(loadFonts, 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleIntroComplete = () => {
     setShowIntro(false);

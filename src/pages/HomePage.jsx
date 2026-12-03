@@ -28,9 +28,6 @@ export default function HomePage({ onOpenTrailer }) {
           if (modern && modern.length > 0) setModernMovies(modern);
         })
         .catch((err) => console.error('Erreur chargement films TMDb:', err));
-
-      const classics = await archiveApi.getPublicDomainMovies(16);
-      setArchiveMovies(classics);
     } catch (err) {
       console.error('Erreur chargement films:', err);
     } finally {
@@ -40,9 +37,36 @@ export default function HomePage({ onOpenTrailer }) {
 
   useEffect(() => {
     loadMovies();
+
+    let cancelled = false;
+    const loadArchive = () => {
+      archiveApi.getPublicDomainMovies(16)
+        .then((classics) => {
+          if (!cancelled && classics && classics.length > 0) {
+            setArchiveMovies(classics);
+          }
+        })
+        .catch((err) => console.error('Erreur chargement archives:', err));
+    };
+
+    let idleHandle = null;
+    let timerHandle = null;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(loadArchive, { timeout: 1500 });
+    } else {
+      timerHandle = setTimeout(loadArchive, 400);
+    }
+
     const handleCustomUpdate = () => loadMovies();
     window.addEventListener('customMoviesUpdated', handleCustomUpdate);
-    return () => window.removeEventListener('customMoviesUpdated', handleCustomUpdate);
+    return () => {
+      cancelled = true;
+      if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle !== null) clearTimeout(timerHandle);
+      window.removeEventListener('customMoviesUpdated', handleCustomUpdate);
+    };
   }, []);
 
   const handleWatchlistChange = () => {

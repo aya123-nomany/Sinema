@@ -46,6 +46,12 @@ export default function HeroBanner({ movies, onOpenTrailer, onActiveMovieChange 
         <img
           key={currentMovie.id}
           src={backdropImage}
+          srcSet={
+            backdropImage === '/backdrops/jurassic-world-fallen-kingdom.webp'
+              ? '/backdrops/jurassic-world-fallen-kingdom-sm.webp 640w, /backdrops/jurassic-world-fallen-kingdom.webp 1280w'
+              : undefined
+          }
+          sizes={backdropImage === '/backdrops/jurassic-world-fallen-kingdom.webp' ? '100vw' : undefined}
           alt={currentMovie.title}
           width={1280}
           height={720}

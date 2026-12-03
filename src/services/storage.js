@@ -7,6 +7,8 @@
 import { deleteLocalVideo, isLocalVideoUrl } from './mediaStorage';
 
 const STORAGE_PREFIX = 'sinema_';
+let cachedWatchlist = null;
+let cachedWatchlistIds = null;
 
 export const storageService = {
   /**
@@ -37,6 +39,10 @@ export const storageService = {
     try {
       const fullKey = STORAGE_PREFIX + key;
       localStorage.setItem(fullKey, JSON.stringify(value));
+      if (key === 'watchlist') {
+        cachedWatchlist = null;
+        cachedWatchlistIds = null;
+      }
       return true;
     } catch (error) {
       console.error(`[storageService.set] Erreur d'écriture pour la clé "${key}":`, error);
@@ -62,6 +68,8 @@ export const storageService = {
    */
   clearAll() {
     try {
+      cachedWatchlist = null;
+      cachedWatchlistIds = null;
       Object.keys(localStorage).forEach((key) => {
         if (key.startsWith(STORAGE_PREFIX)) {
           localStorage.removeItem(key);
@@ -171,8 +179,9 @@ export const storageService = {
    * Watchlist / Ma Liste
    */
   getWatchlist() {
+    if (cachedWatchlist) return cachedWatchlist;
     const list = this.get('watchlist', []);
-    return list.map((item) => ({
+    cachedWatchlist = list.map((item) => ({
       ...item,
       poster_path: typeof item.poster_path === 'string' && item.poster_path.startsWith('/posters/')
         ? item.poster_path.replace(/\.(png|jpe?g)$/i, '.webp')
@@ -181,11 +190,13 @@ export const storageService = {
         ? item.backdrop_path.replace(/\.(png|jpe?g)$/i, '.webp')
         : item.backdrop_path,
     }));
+    cachedWatchlistIds = new Set(cachedWatchlist.map((item) => String(item.id)));
+    return cachedWatchlist;
   },
 
   isInWatchlist(movieId) {
-    const list = this.getWatchlist();
-    return list.some((item) => String(item.id) === String(movieId));
+    if (!cachedWatchlistIds) this.getWatchlist();
+    return cachedWatchlistIds.has(String(movieId));
   },
 
   toggleWatchlist(movie) {
