@@ -88,6 +88,10 @@ export default function Footer() {
           <img
             src="/logo.png"
             alt="Sinema"
+            width={420}
+            height={257}
+            loading="lazy"
+            decoding="async"
             className="h-11 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
           />
         </Link>

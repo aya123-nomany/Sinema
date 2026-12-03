@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import IntroAnimation from './components/IntroAnimation';
-import TrailerModal from './components/TrailerModal';
 import HomePage from './pages/HomePage';
-import SearchPage from './pages/SearchPage';
-import AddMoviePage from './pages/AddMoviePage';
-import MovieDetailPage from './pages/MovieDetailPage';
-import WatchlistPage from './pages/WatchlistPage';
+
+const SearchPage = lazy(() => import('./pages/SearchPage'));
+const AddMoviePage = lazy(() => import('./pages/AddMoviePage'));
+const MovieDetailPage = lazy(() => import('./pages/MovieDetailPage'));
+const WatchlistPage = lazy(() => import('./pages/WatchlistPage'));
+const TrailerModal = lazy(() => import('./components/TrailerModal'));
 
 export default function App() {
   // Joue l'intro à chaque chargement/actualisation de la page d'accueil (/) uniquement
@@ -41,39 +42,43 @@ export default function App() {
 
         {/* Contenu principal et routage */}
         <main className="flex-grow">
-          <Routes>
-            <Route 
-              path="/" 
-              element={<HomePage onOpenTrailer={handleOpenTrailer} />} 
-            />
-            <Route 
-              path="/recherche" 
-              element={<SearchPage onOpenTrailer={handleOpenTrailer} />} 
-            />
-            <Route 
-              path="/ajouter" 
-              element={<AddMoviePage onOpenTrailer={handleOpenTrailer} />} 
-            />
-            <Route 
-              path="/film/:id" 
-              element={<MovieDetailPage onOpenTrailer={handleOpenTrailer} />} 
-            />
-            <Route 
-              path="/watchlist" 
-              element={<WatchlistPage onOpenTrailer={handleOpenTrailer} />} 
-            />
-            {/* Redirection des routes inconnues vers l'accueil */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
+            <Routes>
+              <Route 
+                path="/" 
+                element={<HomePage onOpenTrailer={handleOpenTrailer} />} 
+              />
+              <Route 
+                path="/recherche" 
+                element={<SearchPage onOpenTrailer={handleOpenTrailer} />} 
+              />
+              <Route 
+                path="/ajouter" 
+                element={<AddMoviePage onOpenTrailer={handleOpenTrailer} />} 
+              />
+              <Route 
+                path="/film/:id" 
+                element={<MovieDetailPage onOpenTrailer={handleOpenTrailer} />} 
+              />
+              <Route 
+                path="/watchlist" 
+                element={<WatchlistPage onOpenTrailer={handleOpenTrailer} />} 
+              />
+              {/* Redirection des routes inconnues vers l'accueil */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
 
         {/* Modal de lecture Film Complet / Bande-annonce */}
         {playerState.movie && (
-          <TrailerModal 
-            movie={playerState.movie}
-            initialMode={playerState.mode}
-            onClose={handleCloseTrailer} 
-          />
+          <Suspense fallback={null}>
+            <TrailerModal 
+              movie={playerState.movie}
+              initialMode={playerState.mode}
+              onClose={handleCloseTrailer} 
+            />
+          </Suspense>
         )}
 
         {/* Pied de page cinématique */}

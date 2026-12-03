@@ -57,8 +57,11 @@ export default function MovieCard({ movie, onOpenTrailer, onWatchlistChange }) {
         <img
           src={posterUrl}
           alt={movie.title}
+          width={260}
+          height={388}
           onError={() => setImgError(true)}
           loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 

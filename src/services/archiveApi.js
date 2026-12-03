@@ -102,12 +102,33 @@ const normalizeArchiveDoc = (doc) => {
   };
 };
 
+const ARCHIVE_CACHE_KEY = 'sinema_archive_popular_v1';
+const ARCHIVE_CACHE_TTL_MS = 15 * 60 * 1000;
+let memoryArchiveCache = null;
+
 export const archiveApi = {
   /**
    * Récupère des films gratuits du domaine public depuis Internet Archive
    */
   async getPublicDomainMovies(rows = 16) {
     try {
+      if (memoryArchiveCache && memoryArchiveCache.rows === rows && Date.now() - memoryArchiveCache.ts < ARCHIVE_CACHE_TTL_MS) {
+        return memoryArchiveCache.data;
+      }
+
+      try {
+        const cachedRaw = sessionStorage.getItem(ARCHIVE_CACHE_KEY);
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && parsed.rows === rows && Array.isArray(parsed.data) && Date.now() - parsed.ts < ARCHIVE_CACHE_TTL_MS) {
+            memoryArchiveCache = parsed;
+            return parsed.data;
+          }
+        }
+      } catch {
+        // Ignore sessionStorage access issues
+      }
+
       const q = encodeURIComponent(
         'collection:feature_films AND mediatype:movies AND licenseurl:*publicdomain* AND format:MPEG4 AND -title:sex AND -subject:exploitation'
       );
@@ -128,6 +149,14 @@ export const archiveApi = {
           movies.push(normalized);
         }
         if (movies.length >= rows) break;
+      }
+
+      const entry = { rows, ts: Date.now(), data: movies };
+      memoryArchiveCache = entry;
+      try {
+        sessionStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(entry));
+      } catch {
+        // Ignore sessionStorage quota issues
       }
       return movies;
     } catch (err) {

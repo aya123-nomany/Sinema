@@ -47,6 +47,10 @@ export default function HeroBanner({ movies, onOpenTrailer, onActiveMovieChange 
           key={currentMovie.id}
           src={backdropImage}
           alt={currentMovie.title}
+          width={1280}
+          height={720}
+          fetchPriority="high"
+          decoding="async"
           className="w-full h-full object-cover object-[50%_20%] filter brightness-[0.88] contrast-[1.05] transition-opacity duration-700"
         />
 

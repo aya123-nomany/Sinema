@@ -96,7 +96,7 @@ export default function IntroAnimation({ onComplete }) {
         autoPlay
         muted={isMuted}
         playsInline
-        preload="auto"
+        preload="metadata"
         onEnded={finishIntro}
         onError={finishIntro}
         className="relative z-10 w-full h-full object-contain"

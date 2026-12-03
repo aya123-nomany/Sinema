@@ -4,7 +4,7 @@ import { Search, Bookmark, PlusCircle, Menu, X } from 'lucide-react';
 import { storageService } from '../services/storage';
 
 export default function Navbar() {
-  const [watchlistCount, setWatchlistCount] = useState(0);
+  const [watchlistCount, setWatchlistCount] = useState(() => storageService.getWatchlist().length);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -19,7 +19,7 @@ export default function Navbar() {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 30);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     const handleStorageUpdate = () => refreshWatchlistCount();
     window.addEventListener('storage', handleStorageUpdate);
@@ -51,7 +51,10 @@ export default function Navbar() {
           <img
             src="/logo.png"
             alt="Logo Sinema"
-            className="w-32 sm:w-40 md:w-44 h-14 sm:h-16 md:h-20 object-fill transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_2px_14px_rgba(212,11,1,0.55)]"
+            width={420}
+            height={257}
+            decoding="async"
+            className="h-14 sm:h-16 md:h-20 w-auto object-contain transition-transform duration-300 group-hover:scale-105 filter drop-shadow-[0_2px_14px_rgba(212,11,1,0.55)]"
           />
         </Link>
 

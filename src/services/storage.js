@@ -171,7 +171,16 @@ export const storageService = {
    * Watchlist / Ma Liste
    */
   getWatchlist() {
-    return this.get('watchlist', []);
+    const list = this.get('watchlist', []);
+    return list.map((item) => ({
+      ...item,
+      poster_path: typeof item.poster_path === 'string' && item.poster_path.startsWith('/posters/')
+        ? item.poster_path.replace(/\.(png|jpe?g)$/i, '.webp')
+        : item.poster_path,
+      backdrop_path: typeof item.backdrop_path === 'string' && item.backdrop_path.startsWith('/backdrops/')
+        ? item.backdrop_path.replace(/\.(png|jpe?g)$/i, '.webp')
+        : item.backdrop_path,
+    }));
   },
 
   isInWatchlist(movieId) {

@@ -7,10 +7,21 @@
     <meta name="description" content="SINEMA - Plateforme cinématographique haut de gamme. Découvrez les derniers blockbusters, bandes-annonces, critiques et gérez votre cinémathèque personnelle." />
     <meta name="theme-color" content="#59090D" />
     <title>SINEMA — Le Cinéma Réinventé</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Preload LCP backdrop & preconnect external APIs -->
+    <link rel="preload" as="image" href="/backdrops/jurassic-world-fallen-kingdom.webp" fetchpriority="high" />
+    <link rel="preconnect" href="https://archive.org" crossorigin />
+    <!-- Google Fonts (non-blocking) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    </noscript>
   </head>
   <body class="bg-transparent text-white selection:bg-[#D40B01] selection:text-white antialiased overflow-x-hidden min-h-screen">
     <div id="root"></div>

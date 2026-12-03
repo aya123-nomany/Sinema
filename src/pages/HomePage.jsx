@@ -7,22 +7,29 @@ import MovieCard from '../components/MovieCard';
 import GenreBar from '../components/GenreBar';
 import { tmdbApi } from '../services/tmdbApi';
 import { archiveApi } from '../services/archiveApi';
+import { INITIAL_MOVIES } from '../data/moviesData';
+import { storageService } from '../services/storage';
 
 export default function HomePage({ onOpenTrailer }) {
-  const [modernMovies, setModernMovies] = useState([]);
+  const [modernMovies, setModernMovies] = useState(() => [
+    ...storageService.getCustomMovies(),
+    ...INITIAL_MOVIES
+  ]);
   const [archiveMovies, setArchiveMovies] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [selectedGenre, setSelectedGenre] = useState('Tous');
   const [watchlistVersion, setWatchlistVersion] = useState(0);
 
   const loadMovies = async () => {
-    setLoading(true);
     try {
-      const [modern, classics] = await Promise.all([
-        tmdbApi.getPopularMovies(),
-        archiveApi.getPublicDomainMovies(16)
-      ]);
-      setModernMovies(modern);
+      // Mettre à jour les films locaux/TMDb immédiatement sans bloquer sur Internet Archive
+      tmdbApi.getPopularMovies()
+        .then((modern) => {
+          if (modern && modern.length > 0) setModernMovies(modern);
+        })
+        .catch((err) => console.error('Erreur chargement films TMDb:', err));
+
+      const classics = await archiveApi.getPublicDomainMovies(16);
       setArchiveMovies(classics);
     } catch (err) {
       console.error('Erreur chargement films:', err);
