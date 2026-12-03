@@ -9,42 +9,35 @@ import SearchPage from './pages/SearchPage';
 import AddMoviePage from './pages/AddMoviePage';
 import MovieDetailPage from './pages/MovieDetailPage';
 import WatchlistPage from './pages/WatchlistPage';
-import { storageService } from './services/storage';
 
 export default function App() {
-  // L'animation d'intro se joue automatiquement à la première visite par session
-  const [showIntro, setShowIntro] = useState(() => !storageService.hasSeenIntro());
-  const [activeTrailerMovie, setActiveTrailerMovie] = useState(null);
+  // Joue l'intro à chaque chargement/actualisation de la page d'accueil (/) uniquement
+  const [showIntro, setShowIntro] = useState(() => window.location.pathname === '/');
+  const [playerState, setPlayerState] = useState({ movie: null, mode: 'auto' });
 
   const handleIntroComplete = () => {
-    storageService.markIntroSeen();
     setShowIntro(false);
   };
 
-  const handleReplayIntro = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setShowIntro(true);
-  };
-
-  const handleOpenTrailer = (movie) => {
-    setActiveTrailerMovie(movie);
+  const handleOpenTrailer = (movie, mode = 'auto') => {
+    setPlayerState({ movie, mode });
   };
 
   const handleCloseTrailer = () => {
-    setActiveTrailerMovie(null);
+    setPlayerState({ movie: null, mode: 'auto' });
   };
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-[#0A0608] text-white flex flex-col selection:bg-[#D40B01] selection:text-white">
+      <div className="min-h-screen bg-transparent text-[#18181B] flex flex-col selection:bg-[#D40B01] selection:text-white">
         
-        {/* Intro Netflix Cinématique 3D */}
+        {/* Intro Cinématique Vidéo (uniquement à l'actualisation de /) */}
         {showIntro && (
           <IntroAnimation onComplete={handleIntroComplete} />
         )}
 
         {/* Barre de navigation supérieure */}
-        <Navbar onReplayIntro={handleReplayIntro} />
+        <Navbar />
 
         {/* Contenu principal et routage */}
         <main className="flex-grow">
@@ -59,7 +52,7 @@ export default function App() {
             />
             <Route 
               path="/ajouter" 
-              element={<AddMoviePage />} 
+              element={<AddMoviePage onOpenTrailer={handleOpenTrailer} />} 
             />
             <Route 
               path="/film/:id" 
@@ -74,16 +67,17 @@ export default function App() {
           </Routes>
         </main>
 
-        {/* Modal de lecture de bande-annonce */}
-        {activeTrailerMovie && (
+        {/* Modal de lecture Film Complet / Bande-annonce */}
+        {playerState.movie && (
           <TrailerModal 
-            movie={activeTrailerMovie} 
+            movie={playerState.movie}
+            initialMode={playerState.mode}
             onClose={handleCloseTrailer} 
           />
         )}
 
         {/* Pied de page cinématique */}
-        <Footer onReplayIntro={handleReplayIntro} />
+        <Footer />
 
       </div>
     </BrowserRouter>

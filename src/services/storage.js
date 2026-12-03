@@ -4,6 +4,8 @@
  * et gestion sécurisée des erreurs pour les environnements sans backend.
  */
 
+import { deleteLocalVideo, isLocalVideoUrl } from './mediaStorage';
+
 const STORAGE_PREFIX = 'sinema_';
 
 export const storageService = {
@@ -95,12 +97,73 @@ export const storageService = {
     };
     list.unshift(newMovie);
     this.set('custom_movies', list);
+    window.dispatchEvent(new Event('customMoviesUpdated'));
     return newMovie;
   },
 
+  updateCustomMovie(id, updates) {
+    const list = this.getCustomMovies();
+    let updatedMovie = null;
+    let previousLocalVideoUrl = null;
+
+    const nextList = list.map((m) => {
+      if (String(m.id) !== String(id)) return m;
+      if (isLocalVideoUrl(m.trailer_url) && updates.trailer_url && updates.trailer_url !== m.trailer_url) {
+        previousLocalVideoUrl = m.trailer_url;
+      }
+      const nextPoster = updates.poster_path ?? m.poster_path;
+      updatedMovie = {
+        ...m,
+        ...updates,
+        id: m.id,
+        isCustom: true,
+        createdAt: m.createdAt,
+        updatedAt: new Date().toISOString(),
+        poster_path: nextPoster,
+        backdrop_path: updates.backdrop_path || (updates.poster_path ? updates.poster_path : m.backdrop_path),
+      };
+      return updatedMovie;
+    });
+
+    if (!updatedMovie) return null;
+
+    if (previousLocalVideoUrl) {
+      deleteLocalVideo(previousLocalVideoUrl);
+    }
+
+    this.set('custom_movies', nextList);
+
+    const watchlist = this.getWatchlist();
+    if (watchlist.some((w) => String(w.id) === String(id))) {
+      const nextWatchlist = watchlist.map((w) =>
+        String(w.id) === String(id) ? { ...w, ...updatedMovie } : w
+      );
+      this.set('watchlist', nextWatchlist);
+      window.dispatchEvent(new Event('watchlistUpdated'));
+    }
+
+    window.dispatchEvent(new Event('customMoviesUpdated'));
+    return updatedMovie;
+  },
+
   deleteCustomMovie(id) {
-    const list = this.getCustomMovies().filter((m) => m.id !== id);
+    const existingList = this.getCustomMovies();
+    const targetMovie = existingList.find((m) => String(m.id) === String(id));
+    if (targetMovie && isLocalVideoUrl(targetMovie.trailer_url)) {
+      deleteLocalVideo(targetMovie.trailer_url);
+    }
+
+    const list = existingList.filter((m) => String(m.id) !== String(id));
     this.set('custom_movies', list);
+
+    const watchlist = this.getWatchlist();
+    const nextWatchlist = watchlist.filter((w) => String(w.id) !== String(id));
+    if (nextWatchlist.length !== watchlist.length) {
+      this.set('watchlist', nextWatchlist);
+      window.dispatchEvent(new Event('watchlistUpdated'));
+    }
+
+    window.dispatchEvent(new Event('customMoviesUpdated'));
     return list;
   },
 

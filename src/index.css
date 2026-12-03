@@ -13,15 +13,24 @@
   --color-amber: #E49A1A;
   --color-champagne: #FBD58A;
 
-  /* Teintes de fond et ambiance cinéma */
-  --bg-primary: #0A0608;
-  --bg-surface: #140C0F;
-  --bg-card: #1D1115;
-  --bg-card-hover: #29181E;
+  /* Teintes de fond et ambiance cinéma transparente / translucide */
+  --bg-primary: transparent;
+  --bg-surface: rgba(89, 9, 13, 0.25);
+  --bg-card: rgba(134, 99, 121, 0.14);
+  --bg-card-hover: rgba(170, 81, 74, 0.24);
   
-  --text-main: #FFFFFF;
-  --text-muted: #B89DA8;
+  --text-main: #18181B;
+  --text-muted: #52525B;
   --border-glow: rgba(212, 11, 1, 0.35);
+  --footer-bg: transparent;
+  --footer-text: #27272A;
+  --footer-border: rgba(0, 0, 0, 0.08);
+}
+
+html {
+  background: transparent;
+  min-height: 100%;
+  color: #18181B;
 }
 
 /* Custom scrollbars */
@@ -30,14 +39,30 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3B1B22;
+  background: rgba(0, 0, 0, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-rose);
+}
+
+/* Masquer les barres de défilement horizontales tout en gardant le scroll */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Fond noir profond pour les pages Populaires, Ajouter et Ma Liste */
+.slate-cinema-bg {
+  background: #000000;
 }
 
 /* Glassmorphism helpers */
@@ -125,6 +150,196 @@
 
 .cinema-logo-glow {
   animation: pulseGlow 3s infinite ease-in-out;
+}
+
+/* Filmstrip S Dynamic 6s Cinematic Intro Keyframes */
+@keyframes cameraPushIn {
+  0% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cameraImpactShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-6px, 4px, 0) rotate(-0.4deg); }
+  30% { transform: translate3d(6px, -4px, 0) rotate(0.4deg); }
+  45% { transform: translate3d(-4px, -3px, 0) rotate(-0.2deg); }
+  65% { transform: translate3d(3px, 2px, 0) rotate(0.15deg); }
+  85% { transform: translate3d(-2px, 1px, 0); }
+}
+
+@keyframes reelSpin {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(-540deg); }
+  100% { transform: rotate(-720deg); }
+}
+
+@keyframes unspoolStrip {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@keyframes sSpin3D {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) translateX(130px) scale(0.45) rotateY(-360deg) rotateX(28deg) rotateZ(-20deg);
+    filter: blur(4px);
+  }
+  25% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  75% {
+    opacity: 1;
+    transform: perspective(1000px) translateX(15px) scale(0.95) rotateY(-70deg) rotateX(8deg) rotateZ(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) translateX(0) scale(1) rotateY(0deg) rotateX(0deg) rotateZ(0deg);
+  }
+}
+
+@keyframes lensFlareBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes letterPopIn {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translateY(16px) scale(0.5) rotateY(-35deg);
+    filter: brightness(2) drop-shadow(0 0 18px rgba(251, 213, 138, 0.9));
+  }
+  55% {
+    opacity: 1;
+    transform: perspective(700px) translateY(-3px) scale(1.1) rotateY(6deg);
+    filter: brightness(1.4) drop-shadow(0 0 14px rgba(212, 11, 1, 0.8));
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translateY(0) scale(1) rotateY(0deg);
+    filter: brightness(1) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+  }
+}
+
+@keyframes drawSwoosh {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes clapperArmSnap {
+  0% {
+    transform: rotate(-30deg);
+  }
+  80% {
+    transform: rotate(-30deg);
+  }
+  85% {
+    transform: rotate(2deg);
+  }
+  92% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes clapperSpark {
+  0%, 82% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  86% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+.animate-camera-push {
+  animation: cameraPushIn 6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-camera-shake {
+  animation: cameraImpactShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2.75s both;
+}
+
+.animate-reel-spin {
+  transform-origin: center;
+  animation: reelSpin 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-unspool-strip {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: unspoolStrip 2.0s cubic-bezier(0.37, 0, 0.63, 1) 0.15s forwards;
+}
+
+.animate-s-spin3d {
+  animation: sSpin3D 1.65s cubic-bezier(0.16, 1, 0.3, 1) 1.15s both;
+}
+
+.animate-lens-flare {
+  animation: lensFlareBurst 0.85s ease-out 2.75s both;
+}
+
+.animate-letter-pop {
+  opacity: 0;
+  animation: letterPopIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-draw-swoosh {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: drawSwoosh 1.5s cubic-bezier(0.22, 1, 0.36, 1) 3.3s forwards;
+}
+
+.animate-clapper-snap {
+  transform-origin: 8px 34px;
+  animation: clapperArmSnap 5.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-clapper-spark {
+  animation: clapperSpark 5.6s ease-out forwards;
 }
 
 /* Accessibility: Reduced Motion */

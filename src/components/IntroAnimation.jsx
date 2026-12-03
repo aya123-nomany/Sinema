@@ -1,120 +1,134 @@
-import React, { useState, useEffect } from 'react';
-import { FastForward } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { FastForward, Volume2 } from 'lucide-react';
 
+/**
+ * Intro Cinématique SINEMA basée sur la vidéo officielle (/gemini_generated_video_9fba73ca.mp4) :
+ * - Démarre avec le son activé par défaut (isMuted = false).
+ * - Si le navigateur bloque l'autoplay avec son avant toute interaction utilisateur,
+ *   bascule proprement en lecture muette et permet d'activer le son en un clic.
+ * - Transition douce (zoom + fondu) à la fin de la vidéo vers la page d'accueil.
+ */
 export default function IntroAnimation({ onComplete }) {
-  const [phase, setPhase] = useState('entering'); // entering -> glowing -> expanding -> exiting
-  const [isSkipped, setIsSkipped] = useState(false);
+  const videoRef = useRef(null);
+  const [isExiting, setIsExiting] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [autoplayBlockedAudio, setAutoplayBlockedAudio] = useState(false);
+
+  const finishIntro = useCallback(() => {
+    setIsExiting(true);
+    setTimeout(onComplete, 550);
+  }, [onComplete]);
 
   useEffect(() => {
-    // Vérification de la préférence d'accessibilité prefers-reduced-motion
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mediaQuery.matches) {
       onComplete();
       return;
     }
 
-    // Chronologie cinématique de l'animation (3.5 secondes au total)
-    const t1 = setTimeout(() => setPhase('glowing'), 800);
-    const t2 = setTimeout(() => setPhase('expanding'), 2200);
-    const t3 = setTimeout(() => {
-      setPhase('exiting');
-      setTimeout(onComplete, 600);
-    }, 3400);
+    const videoEl = videoRef.current;
+    if (videoEl) {
+      videoEl.muted = false;
+      videoEl.volume = 1;
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // Si le navigateur bloque l'autoplay sonore au tout premier chargement
+          videoEl.muted = true;
+          setIsMuted(true);
+          setAutoplayBlockedAudio(true);
+          videoEl.play().catch(() => {});
+        });
+      }
+    }
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
-        skipIntro();
+        finishIntro();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onComplete]);
+  }, [onComplete, finishIntro]);
 
-  const skipIntro = () => {
-    setIsSkipped(true);
-    setPhase('exiting');
-    setTimeout(onComplete, 250);
+  const toggleMute = (e) => {
+    e?.stopPropagation();
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    const nextMuted = !isMuted;
+    videoEl.muted = nextMuted;
+    if (!nextMuted) {
+      videoEl.volume = 1;
+      videoEl.play().catch(() => {});
+      setAutoplayBlockedAudio(false);
+    }
+    setIsMuted(nextMuted);
+  };
+
+  const handleScreenClick = () => {
+    if (autoplayBlockedAudio && videoRef.current) {
+      videoRef.current.muted = false;
+      videoRef.current.volume = 1;
+      videoRef.current.play().catch(() => {});
+      setIsMuted(false);
+      setAutoplayBlockedAudio(false);
+    }
   };
 
   return (
-    <div 
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0A0608] overflow-hidden select-none transition-opacity duration-700 ${
-        phase === 'exiting' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+    <div
+      onClick={handleScreenClick}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#060304] overflow-hidden select-none transition-all duration-700 ${
+        isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
       aria-label="Introduction cinématographique Sinema"
     >
-      {/* Halo lumineux d'ambiance en arrière-plan (Crimson & Amber) */}
-      <div 
-        className={`absolute rounded-full transition-all duration-1000 blur-3xl pointer-events-none ${
-          phase === 'entering' 
-            ? 'w-48 h-48 bg-[#59090D]/30 scale-75' 
-            : phase === 'glowing' 
-            ? 'w-[550px] h-[550px] bg-[#D40B01]/30 scale-110' 
-            : 'w-[900px] h-[900px] bg-gradient-to-tr from-[#D40B01]/40 via-[#AA514A]/25 to-[#E49A1A]/35 scale-125'
-        }`}
+      {/* Halo d'ambiance rouge profond autour du cadre vidéo */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(89,9,13,0.32)_0%,rgba(6,3,4,0.96)_72%,#040203_100%)] pointer-events-none" />
+
+      {/* Lecteur Vidéo d'Introduction */}
+      <video
+        ref={videoRef}
+        src="/gemini_generated_video_9fba73ca.mp4"
+        autoPlay
+        muted={isMuted}
+        playsInline
+        preload="auto"
+        onEnded={finishIntro}
+        onError={finishIntro}
+        className="relative z-10 w-full h-full object-contain"
       />
 
-      {/* Particules atmosphériques subtiles */}
-      <div className="absolute inset-0 bg-[radial-gradient(#FBD58A_1px,transparent_1px)] [background-size:32px_32px] opacity-10 animate-pulse pointer-events-none" />
-
-      {/* Lignes anamorphiques horizontales (Cinema Scope Flare) */}
-      <div 
-        className={`absolute w-full h-[2px] bg-gradient-to-r from-transparent via-[#D40B01] to-transparent transition-all duration-1000 pointer-events-none ${
-          phase === 'glowing' || phase === 'expanding' ? 'opacity-80 scale-x-100' : 'opacity-0 scale-x-50'
-        }`}
-      />
-
-      {/* Conteneur Logo 3D */}
-      <div className="relative flex flex-col items-center justify-center z-10 px-6 text-center">
-        <div 
-          className={`relative overflow-hidden transition-all duration-1000 ease-out transform ${
-            phase === 'entering' 
-              ? 'scale-75 opacity-0 blur-sm translate-y-4' 
-              : phase === 'glowing' 
-              ? 'scale-100 opacity-100 blur-0 translate-y-0' 
-              : 'scale-110 opacity-100 translate-y-0'
-          }`}
+      {/* Alerte discrète uniquement si le navigateur a bloqué le son au démarrage */}
+      {autoplayBlockedAudio && (
+        <button
+          onClick={toggleMute}
+          className="absolute bottom-20 sm:bottom-10 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D40B01]/90 hover:bg-[#D40B01] text-white shadow-[0_0_25px_rgba(212,11,1,0.6)] text-xs font-semibold tracking-wider uppercase animate-pulse"
         >
-          {/* Logo officiel du projet */}
-          <img 
-            src="/logo.png" 
-            alt="Sinema 3D" 
-            className="w-64 md:w-84 lg:w-96 h-auto object-contain filter drop-shadow-[0_15px_35px_rgba(212,11,1,0.6)]" 
-          />
+          <Volume2 className="w-4 h-4 text-[#FBD58A]" />
+          <span>Activer le son</span>
+        </button>
+      )}
 
-          {/* Balayage de lumière chromatique (Light Beam / Neon Streak) */}
-          {(phase === 'glowing' || phase === 'expanding') && (
-            <div className="light-sweep" />
-          )}
-        </div>
-
-        {/* Typographie d'accompagnement cinématographique */}
-        <div 
-          className={`mt-6 tracking-[0.35em] uppercase text-xs md:text-sm font-semibold transition-all duration-700 delay-300 ${
-            phase === 'entering' ? 'opacity-0 translate-y-2' : 'opacity-80 translate-y-0 text-[#FBD58A]'
-          }`}
+      {/* Bouton Passer l'intro en bas à droite */}
+      <div className="absolute bottom-8 right-8 z-20 flex items-center">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            finishIntro();
+          }}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-full glass-panel text-white/85 hover:text-white hover:border-[#D40B01] hover:bg-[#D40B01]/20 transition-all duration-300 text-xs tracking-wider uppercase group"
         >
-          Le Cinéma Dans Toute Sa Grandeur
-        </div>
+          <span>Passer l&apos;intro</span>
+          <FastForward className="w-3.5 h-3.5 text-[#E49A1A] group-hover:translate-x-1 transition-transform" />
+        </button>
       </div>
 
-      {/* Bouton pour sauter l'intro */}
-      <button
-        onClick={skipIntro}
-        className="absolute bottom-8 right-8 z-20 flex items-center gap-2 px-5 py-2.5 rounded-full glass-panel text-white/80 hover:text-white hover:border-[#D40B01] hover:bg-[#D40B01]/20 transition-all duration-300 text-xs tracking-wider uppercase group"
-      >
-        <span>Passer l'intro</span>
-        <FastForward className="w-3.5 h-3.5 text-[#E49A1A] group-hover:translate-x-1 transition-transform" />
-      </button>
-
-      {/* Indication touche clavier */}
-      <span className="hidden md:block absolute bottom-8 left-8 text-[11px] text-[#866379] tracking-wider">
+      {/* Indication clavier */}
+      <span className="hidden md:block absolute bottom-8 left-8 z-20 text-[11px] text-[#866379] tracking-wider">
         Appuyez sur <kbd className="px-1.5 py-0.5 rounded bg-[#1D1115] border border-[#AA514A]/40 text-white/90">Échap</kbd> pour passer
       </span>
     </div>

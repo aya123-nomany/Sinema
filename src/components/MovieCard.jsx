@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Star, Play, Bookmark, Sparkles, Check } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Play, Plus, Check, Clapperboard, Pencil, Trash2 } from 'lucide-react';
 import { storageService } from '../services/storage';
+import { isLocalVideoUrl, isDirectVideoUrl } from '../services/mediaStorage';
+import { getTitleStyle } from '../utils/titleStyles';
 
 export default function MovieCard({ movie, onOpenTrailer, onWatchlistChange }) {
+  const navigate = useNavigate();
   const [isBookmarked, setIsBookmarked] = useState(() => storageService.isInWatchlist(movie.id));
   const [imgError, setImgError] = useState(false);
 
@@ -13,114 +16,178 @@ export default function MovieCard({ movie, onOpenTrailer, onWatchlistChange }) {
     const result = storageService.toggleWatchlist(movie);
     setIsBookmarked(result.isAdded);
     if (onWatchlistChange) onWatchlistChange();
-    // Dispatch event pour que la navbar se mette à jour
     window.dispatchEvent(new Event('watchlistUpdated'));
   };
 
-  const handleTrailerClick = (e) => {
+  const handlePlayClick = (e, mode) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onOpenTrailer) onOpenTrailer(movie);
+    if (onOpenTrailer) onOpenTrailer(movie, mode);
   };
 
+  const handleEditCustom = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`/ajouter?edit=${movie.id}`);
+  };
+
+  const handleDeleteCustom = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (window.confirm(`Êtes-vous sûr de vouloir supprimer "${movie.title}" ?`)) {
+      storageService.deleteCustomMovie(movie.id);
+      if (onWatchlistChange) onWatchlistChange();
+    }
+  };
+
+  const hasLocalVideo = Boolean(
+    movie.isLocalVideo || isLocalVideoUrl(movie.trailer_url) || isDirectVideoUrl(movie.trailer_url)
+  );
+  const isWatchable = Boolean(movie.isArchive || movie.tmdbId || movie.imdbId || hasLocalVideo);
+  const hasSeparateTrailer = Boolean(movie.isArchive || movie.tmdbId || movie.imdbId);
   const releaseYear = movie.release_date ? movie.release_date.split('-')[0] : '2024';
-  const posterUrl = imgError || !movie.poster_path 
-    ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80' 
+  const titleStyle = getTitleStyle(movie);
+  const posterUrl = imgError || !movie.poster_path
+    ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80'
     : movie.poster_path;
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden glass-card transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_12px_28px_rgba(212,11,1,0.35)] flex flex-col h-full">
-      {/* Affiche du film avec zoom fluide */}
-      <Link to={`/film/${movie.id}`} className="relative block aspect-[2/3] w-full overflow-hidden bg-[#140C0F]">
-        <img 
-          src={posterUrl} 
+    <div className="group relative rounded-md overflow-hidden bg-white/[0.04] backdrop-blur-sm border border-[#AA514A]/20 transition-all duration-300 hover:scale-[1.04] hover:z-20 hover:shadow-[0_14px_32px_rgba(89,9,13,0.6)]">
+      <Link to={`/film/${movie.id}`} className="relative block aspect-[3/4] sm:aspect-[4/5] w-full overflow-hidden">
+        <img
+          src={posterUrl}
           alt={movie.title}
           onError={() => setImgError(true)}
           loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-108"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        {/* Dégradé d'assombrissement subtil */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0608] via-transparent to-black/30 opacity-70 group-hover:opacity-40 transition-opacity" />
+        {/* Monogramme S rouge style Netflix en haut à gauche */}
+        <span className="absolute top-2 left-2.5 z-10 font-black text-base leading-none text-[#D40B01] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] pointer-events-none">
+          S
+        </span>
 
-        {/* Badges en haut */}
-        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-10">
-          {/* Badge Film Ajouté par l'utilisateur */}
-          {movie.isCustom ? (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#D40B01] text-white shadow-md flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5 text-[#FBD58A]" />
-              Personnalisé
-            </span>
-          ) : (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider bg-[#59090D]/80 backdrop-blur-md text-[#FBD58A] border border-[#AA514A]/30">
-              {movie.quality || 'HD'}
-            </span>
-          )}
+        {/* Badge discret en haut à droite */}
+        {movie.isCustom ? (
+          <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#D40B01] text-white pointer-events-none">
+            Perso
+          </span>
+        ) : (
+          <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded text-[10px] font-bold bg-black/70 text-[#FBD58A] pointer-events-none">
+            ★ {typeof movie.vote_average === 'number' ? movie.vote_average.toFixed(1) : movie.vote_average}
+          </span>
+        )}
 
-          {/* Note IMDb / TMDb */}
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-black/75 backdrop-blur-md text-[#FBD58A] border border-white/10">
-            <Star className="w-3 h-3 text-[#E49A1A] fill-[#E49A1A]" />
-            <span>{typeof movie.vote_average === 'number' ? movie.vote_average.toFixed(1) : movie.vote_average}</span>
-          </div>
+        {/* Dégradé inférieur permanent pour lisibilité */}
+        <div
+          className={`absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none transition-opacity duration-300 ${
+            movie.isArchive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        />
+
+        {/* Titre discret sur les vignettes d'archives ou au survol */}
+        <div
+          className={`absolute inset-x-0 bottom-0 p-3 z-10 transition-all duration-300 ${
+            movie.isArchive
+              ? 'opacity-100 group-hover:opacity-0'
+              : 'opacity-0'
+          }`}
+        >
+          <p
+            style={{
+              fontFamily: titleStyle.fontFamily,
+              fontStyle: titleStyle.fontStyle || 'normal',
+              textShadow: titleStyle.textShadow
+            }}
+            className={`text-sm sm:text-base font-bold tracking-wide line-clamp-2 drop-shadow ${titleStyle.colorClass}`}
+          >
+            {movie.title}
+          </p>
         </div>
 
         {/* Overlay d'action rapide au survol */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none group-hover:pointer-events-auto p-4">
-          <button
-            onClick={handleTrailerClick}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#D40B01] hover:bg-[#ff1f14] text-white text-xs font-semibold uppercase tracking-wider shadow-lg shadow-[#D40B01]/50 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300"
+        <div className="absolute inset-0 flex flex-col justify-end p-3 bg-gradient-to-t from-[#240E15]/95 via-[#59090D]/65 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-250 z-20">
+          <h3
+            style={{
+              fontFamily: titleStyle.fontFamily,
+              fontStyle: titleStyle.fontStyle || 'normal'
+            }}
+            className="text-sm sm:text-base font-bold text-white line-clamp-1 mb-0.5"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Bande-annonce</span>
-          </button>
+            {movie.title}
+          </h3>
+          <p className="text-[11px] text-[#FBD58A] mb-2.5">
+            {releaseYear} • {movie.genre || 'Cinéma'}
+          </p>
 
-          <button
-            onClick={handleToggleWatchlist}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 delay-75 ${
-              isBookmarked 
-                ? 'bg-[#E49A1A] border-[#E49A1A] text-black font-semibold' 
-                : 'glass-panel text-white hover:border-[#D40B01] hover:bg-white/10'
-            }`}
-          >
-            {isBookmarked ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Dans ma liste</span>
-              </>
+          <div className="flex items-center gap-1.5">
+            {isWatchable ? (
+              <button
+                onClick={(e) => handlePlayClick(e, 'movie')}
+                title="Regarder le film"
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-white hover:bg-[#FBD58A] text-[#0A0608] text-[11px] font-bold transition-colors"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                <span>Regarder</span>
+              </button>
             ) : (
+              <button
+                onClick={(e) => handlePlayClick(e, 'trailer')}
+                title="Voir la bande-annonce"
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-[#D40B01] hover:bg-[#ff1b0f] text-white text-[11px] font-bold transition-colors"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                <span>Annonce</span>
+              </button>
+            )}
+
+            {hasSeparateTrailer && (
+              <button
+                onClick={(e) => handlePlayClick(e, 'trailer')}
+                title="Voir la bande-annonce"
+                className="p-1.5 rounded bg-[#59090D]/90 hover:bg-[#D40B01] text-[#FBD58A] border border-[#AA514A]/40 transition-colors"
+                aria-label="Bande-annonce"
+              >
+                <Clapperboard className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              onClick={handleToggleWatchlist}
+              title={isBookmarked ? 'Retirer de Ma Liste' : 'Ajouter à Ma Liste'}
+              className={`p-1.5 rounded border transition-colors ${
+                isBookmarked
+                  ? 'bg-[#E49A1A] border-[#E49A1A] text-black'
+                  : 'bg-black/60 border-white/30 text-white hover:border-[#FBD58A]'
+              }`}
+              aria-label="Ma Liste"
+            >
+              {isBookmarked ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            </button>
+
+            {movie.isCustom && (
               <>
-                <Bookmark className="w-3.5 h-3.5 text-[#FBD58A]" />
-                <span>+ Ma liste</span>
+                <button
+                  onClick={handleEditCustom}
+                  title="Modifier ce film"
+                  className="p-1.5 rounded border bg-black/60 border-[#FBD58A]/40 text-[#FBD58A] hover:bg-[#E49A1A] hover:text-black transition-colors"
+                  aria-label="Modifier"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={handleDeleteCustom}
+                  title="Supprimer ce film"
+                  className="p-1.5 rounded border bg-red-950/70 border-red-500/40 text-red-300 hover:bg-[#D40B01] hover:text-white transition-colors"
+                  aria-label="Supprimer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </>
             )}
-          </button>
+          </div>
         </div>
       </Link>
-
-      {/* Informations textuelles */}
-      <div className="p-3.5 flex flex-col justify-between flex-grow bg-gradient-to-b from-[#140C0F] to-[#0D080A]">
-        <div>
-          <div className="flex items-center justify-between text-[11px] text-[#A58E97] mb-1">
-            <span>{releaseYear}</span>
-            <span className="text-[#FBD58A] font-medium">{movie.genre || (movie.genres && movie.genres[0]) || 'Cinéma'}</span>
-          </div>
-
-          <Link to={`/film/${movie.id}`}>
-            <h3 
-              title={movie.title}
-              className="text-sm font-bold text-white group-hover:text-[#FBD58A] transition-colors line-clamp-1"
-            >
-              {movie.title}
-            </h3>
-          </Link>
-        </div>
-
-        {movie.overview && (
-          <p className="mt-1 text-xs text-[#866379] line-clamp-2 leading-relaxed">
-            {movie.overview}
-          </p>
-        )}
-      </div>
     </div>
   );
 }

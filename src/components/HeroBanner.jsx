@@ -1,170 +1,137 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Plus, Check, Star, Info, ChevronRight, ChevronLeft } from 'lucide-react';
-import { storageService } from '../services/storage';
+import { Play, Info, Clapperboard, ChevronRight, ChevronLeft } from 'lucide-react';
+import MovieTitleLogo from './MovieTitleLogo';
 
-export default function HeroBanner({ movies, onOpenTrailer }) {
-  const featuredList = movies && movies.length > 0 
-    ? movies.filter(m => m.featured || m.vote_average >= 7.0).slice(0, 4) 
+export default function HeroBanner({ movies, onOpenTrailer, onActiveMovieChange }) {
+  const featuredList = movies && movies.length > 0
+    ? movies
+      .filter((m) => m.featured || m.id === 108 || m.id === 110 || m.id === 111 || m.vote_average >= 7.0)
+      .sort((a, b) => (a.id === 107 ? -1 : b.id === 107 ? 1 : 0))
+      .slice(0, 6)
     : [];
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isInList, setIsInList] = useState(false);
-
   const currentMovie = featuredList[currentIndex] || movies[0];
 
   useEffect(() => {
-    if (!currentMovie) return;
-    setIsInList(storageService.isInWatchlist(currentMovie.id));
-  }, [currentMovie, currentIndex]);
+    if (currentMovie && onActiveMovieChange) {
+      onActiveMovieChange(currentMovie);
+    }
+  }, [currentMovie, onActiveMovieChange]);
 
-  // Défilement automatique du carrousel de bannière
   useEffect(() => {
     if (featuredList.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % featuredList.length);
-    }, 7000);
+    }, 8000);
     return () => clearInterval(interval);
   }, [featuredList.length]);
 
   if (!currentMovie) return null;
 
-  const handleToggleWatchlist = () => {
-    const res = storageService.toggleWatchlist(currentMovie);
-    setIsInList(res.isAdded);
-    window.dispatchEvent(new Event('watchlistUpdated'));
-  };
-
   const backdropImage = currentMovie.backdrop_path || currentMovie.poster_path;
+  const releaseYear = currentMovie.release_date ? currentMovie.release_date.split('-')[0] : '2024';
 
   return (
-    <div className="relative w-full min-h-[580px] lg:min-h-[720px] flex items-center overflow-hidden">
-      
-      {/* Fond d'image cinématographique avec transitions fluides */}
-      <div className="absolute inset-0 z-0">
-        <img 
-          src={backdropImage} 
+      <section className="relative z-10 w-full min-h-[460px] sm:min-h-[520px] lg:min-h-[570px] flex items-end overflow-x-clip bg-transparent">
+      {/* Image de fond étendue vers le bas avec fondu transparent progressif (sans coupure nette) */}
+      <div
+        className="absolute inset-x-0 top-0 -bottom-28 sm:-bottom-36 z-0 pointer-events-none"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)',
+          maskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)'
+        }}
+      >
+        <img
+          key={currentMovie.id}
+          src={backdropImage}
           alt={currentMovie.title}
-          className="w-full h-full object-cover object-center filter brightness-[0.65] contrast-[1.1] transition-all duration-1000 transform scale-102"
+          className="w-full h-full object-cover object-[50%_20%] filter brightness-[0.88] contrast-[1.05] transition-opacity duration-700"
         />
-        
-        {/* Dégradés cinématiques multicouches */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0608] via-[#0A0608]/50 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0A0608] via-[#0A0608]/75 to-transparent" />
-        <div className="absolute inset-0 bg-radial-vignette opacity-80" />
+
+        {/* Dégradé neutre translucide sans coloration artificielle */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
       </div>
 
-      {/* Contenu textuel de premier plan */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 w-full">
-        <div className="max-w-2xl space-y-4 sm:space-y-6 animate-fadeIn">
-          
-          {/* Badge exclusif / Studio */}
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-[#D40B01]/30 text-[#FBD58A] border border-[#D40B01]/50 backdrop-blur-md">
-              En Vedette • {currentMovie.quality || '4K Ultra HD'}
+      {/* Bloc éditorial gauche */}
+      <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-8 pt-32 sm:pt-36 pb-6 sm:pb-8 w-full">
+        <div className="max-w-xl space-y-4 animate-fadeIn">
+          {/* Titre monumental fidèle à l'affiche de chaque film */}
+          <MovieTitleLogo key={`title-${currentMovie.id}`} movie={currentMovie} size="hero" />
+
+          {/* Ligne de métadonnées épurée style Netflix */}
+          <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium text-white/90 pt-3">
+            <span className="font-bold text-[#E49A1A]">Nouveau</span>
+            <span>{releaseYear}</span>
+            <span className="px-1.5 py-0.5 border border-white/40 rounded text-[11px] leading-none">
+              {currentMovie.age_rating || '12+'}
             </span>
-            <div className="flex items-center gap-1.5 text-xs text-[#FBD58A] font-semibold bg-black/60 px-2.5 py-1 rounded-full border border-white/10 backdrop-blur-md">
-              <Star className="w-3.5 h-3.5 text-[#E49A1A] fill-[#E49A1A]" />
-              <span>{typeof currentMovie.vote_average === 'number' ? currentMovie.vote_average.toFixed(1) : currentMovie.vote_average}</span>
-              <span className="text-[#866379] font-normal">| {currentMovie.genre || 'Action'}</span>
-            </div>
+            <span>{currentMovie.duration || '1h 55m'}</span>
+            <span className="px-1.5 py-0.5 border border-white/40 rounded text-[10px] leading-none uppercase tracking-wider">
+              {currentMovie.quality || 'HD'}
+            </span>
           </div>
 
-          {/* Titre monumental du film */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)] font-['Cinzel'] leading-none">
-            {currentMovie.title}
-          </h1>
-
-          {/* Slogan ou accroche */}
-          {currentMovie.tagline && (
-            <p className="text-sm sm:text-base font-medium tracking-wide uppercase text-[#E49A1A] italic">
-              « {currentMovie.tagline} »
-            </p>
-          )}
-
-          {/* Synopsis */}
-          <p className="text-sm sm:text-base text-[#D4CDD1] line-clamp-3 leading-relaxed max-w-xl drop-shadow-md">
+          {/* Synopsis concis */}
+          <p className="text-xs sm:text-sm md:text-base text-white/85 line-clamp-3 leading-relaxed max-w-lg drop-shadow">
             {currentMovie.overview}
           </p>
 
-          {/* Boutons d'action (Regarder Bande-Annonce, Ajouter Liste, Infos) */}
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
+          {/* Boutons rectangulaires nets style Netflix */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
-              onClick={() => onOpenTrailer(currentMovie)}
-              className="flex items-center gap-2.5 px-6 sm:px-8 py-3.5 rounded-full font-bold text-sm uppercase tracking-wider text-white bg-[#D40B01] hover:bg-[#ff1b0f] transition-all duration-300 shadow-xl shadow-[#D40B01]/50 hover:scale-105 active:scale-95"
+              onClick={() => onOpenTrailer(currentMovie, 'movie')}
+              className="flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-md font-bold text-sm text-[#0A0608] bg-white hover:bg-[#FBD58A] transition-colors shadow-lg"
             >
-              <Play className="w-4 h-4 fill-current text-white" />
-              <span>Bande-annonce</span>
-            </button>
-
-            <button
-              onClick={handleToggleWatchlist}
-              className={`flex items-center gap-2 px-5 sm:px-6 py-3.5 rounded-full font-semibold text-sm transition-all duration-300 ${
-                isInList
-                  ? 'bg-[#E49A1A] text-black border border-[#E49A1A] hover:bg-[#d48e14]'
-                  : 'glass-panel text-white hover:bg-white/10 hover:border-[#D40B01]'
-              }`}
-            >
-              {isInList ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>Dans ma liste</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4 text-[#FBD58A]" />
-                  <span>Ajouter à ma liste</span>
-                </>
-              )}
+              <Play className="w-4 h-4 fill-current" />
+              <span>Regarder</span>
             </button>
 
             <Link
               to={`/film/${currentMovie.id}`}
-              className="flex items-center gap-2 px-5 py-3.5 rounded-full font-semibold text-sm glass-panel text-[#B89DA8] hover:text-white hover:border-white/40 transition-all"
+              className="flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-md font-semibold text-sm text-white bg-[#866379]/45 hover:bg-[#AA514A]/60 backdrop-blur-md transition-colors"
             >
               <Info className="w-4 h-4" />
-              <span>Détails</span>
+              <span>Plus d&apos;infos</span>
             </Link>
-          </div>
 
+            <button
+              onClick={() => onOpenTrailer(currentMovie, 'trailer')}
+              className="flex items-center gap-2 px-4 py-2.5 sm:py-3 rounded-md font-semibold text-sm text-[#FBD58A] bg-[#59090D]/70 hover:bg-[#D40B01] hover:text-white border border-[#AA514A]/40 transition-colors"
+            >
+              <Clapperboard className="w-4 h-4" />
+              <span>Annonce</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Navigation et indicateurs du carrousel */}
-      {featuredList.length > 1 && (
-        <div className="absolute bottom-8 right-6 sm:right-12 z-20 flex items-center gap-3">
-          <div className="flex items-center gap-1.5 mr-3">
-            {featuredList.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setCurrentIndex(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx === currentIndex ? 'w-8 bg-[#D40B01]' : 'w-2 bg-white/30 hover:bg-white/60'
-                }`}
-                aria-label={`Aller au film vedette ${idx + 1}`}
-              />
-            ))}
+      {/* Contrôles carrousel + Badge classification bas droite */}
+      <div className="absolute bottom-6 sm:bottom-8 right-4 sm:right-8 z-20 flex items-center gap-3 whitespace-nowrap">
+        {featuredList.length > 1 && (
+          <div className="hidden sm:flex items-center gap-1.5">
+            <button
+              onClick={() => setCurrentIndex((prev) => (prev - 1 + featuredList.length) % featuredList.length)}
+              className="p-1.5 rounded-full bg-black/50 hover:bg-[#D40B01] text-white transition-colors"
+              aria-label="Film précédent"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setCurrentIndex((prev) => (prev + 1) % featuredList.length)}
+              className="p-1.5 rounded-full bg-black/50 hover:bg-[#D40B01] text-white transition-colors"
+              aria-label="Film suivant"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
+        )}
 
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev - 1 + featuredList.length) % featuredList.length)}
-            className="p-2.5 rounded-full glass-panel hover:bg-[#D40B01] text-white transition-colors"
-            aria-label="Film précédent"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev + 1) % featuredList.length)}
-            className="p-2.5 rounded-full glass-panel hover:bg-[#D40B01] text-white transition-colors"
-            aria-label="Film suivant"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+        <div className="px-3 py-1 bg-black/65 backdrop-blur-sm border-l-2 border-[#D40B01] text-xs font-bold text-white/90">
+          {currentMovie.age_rating || '12+'}
         </div>
-      )}
-
-      {/* Masque bas dégradé doux pour fusionner avec la rangée suivante */}
-      <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#0A0608] to-transparent pointer-events-none" />
-    </div>
+      </div>
+    </section>
   );
 }

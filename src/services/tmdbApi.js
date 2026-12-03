@@ -7,6 +7,7 @@
 
 import { INITIAL_MOVIES } from '../data/moviesData';
 import { storageService } from './storage';
+import { archiveApi } from './archiveApi';
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
@@ -26,6 +27,7 @@ export const setApiKey = (key) => {
  */
 const formatTmdbMovie = (m) => ({
   id: m.id,
+  tmdbId: m.id,
   title: m.title || m.original_title || 'Titre inconnu',
   original_title: m.original_title,
   overview: m.overview || 'Aucune description disponible pour ce film.',
@@ -103,20 +105,28 @@ export const tmdbApi = {
               combined.push(m);
             }
           }
-          return combined;
+          const archiveMatches = await archiveApi.searchArchiveMovies(query, 8);
+          return [...combined, ...archiveMatches];
         }
       } catch (err) {
         console.warn('Erreur appel TMDb search, utilisation de la recherche locale:', err);
       }
     }
 
-    return localMatches;
+    const archiveMatches = await archiveApi.searchArchiveMovies(query, 10);
+    return [...localMatches, ...archiveMatches];
   },
 
   /**
    * Récupère les détails complets d'un film
    */
   async getMovieDetails(id) {
+    // 0. Film Internet Archive (identifiant préfixé par ia-)
+    if (String(id).startsWith('ia-')) {
+      const archiveMovie = await archiveApi.getArchiveMovieDetails(id);
+      if (archiveMovie) return archiveMovie;
+    }
+
     const customMovies = storageService.getCustomMovies();
     // 1. Chercher dans les films personnalisés de l'utilisateur
     const customMatch = customMovies.find(m => String(m.id) === String(id));
@@ -130,7 +140,7 @@ export const tmdbApi = {
     const apiKey = getApiKey();
     if (apiKey && !isNaN(Number(id))) {
       try {
-        const response = await fetch(`${TMDB_BASE_URL}/movie/${id}?api_key=${apiKey}&language=fr-FR&append_to_response=credits,videos,similar`);
+        const response = await fetch(`${TMDB_BASE_URL}/movie/${id}?api_key=${apiKey}&language=fr-FR&append_to_response=credits,videos,similar,images&include_image_language=null,en,fr`);
         if (response.ok) {
           const data = await response.json();
           const formatted = formatTmdbMovie(data);
@@ -141,7 +151,12 @@ export const tmdbApi = {
             if (directorObj) formatted.director = directorObj.name;
           }
           if (data.credits && data.credits.cast) {
-            formatted.cast = data.credits.cast.slice(0, 5).map(c => c.name);
+            formatted.cast = data.credits.cast.slice(0, 8).map(c => c.name);
+            formatted.castProfiles = data.credits.cast.slice(0, 8).map((c) => ({
+              name: c.name,
+              character: c.character || '',
+              photo: c.profile_path ? `${IMAGE_BASE_URL}${c.profile_path}` : null,
+            }));
           }
           // Détection d'un trailer YouTube
           if (data.videos && data.videos.results && data.videos.results.length > 0) {
@@ -149,6 +164,16 @@ export const tmdbApi = {
             if (trailer) {
               formatted.trailer_url = `https://www.youtube.com/embed/${trailer.key}`;
             }
+          }
+          if (data.images?.backdrops?.length > 0) {
+            formatted.gallery = data.images.backdrops
+              .slice(0, 9)
+              .map((img) => `${BACKDROP_BASE_URL}${img.file_path}`);
+          }
+          if (data.images?.posters?.length > 0) {
+            formatted.posters = data.images.posters
+              .slice(0, 6)
+              .map((img) => `${IMAGE_BASE_URL}${img.file_path}`);
           }
           return formatted;
         }
